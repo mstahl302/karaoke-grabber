@@ -27,7 +27,7 @@ from pathlib import Path
 from tkinter import filedialog, ttk
 
 from karaokegrab import (cache, download, fetch, keys, naming, proc, render,
-                         settings, timecode, tools, transpose, trim)
+                         settings, timecode, tools, transpose, trim, windowpos)
 from karaokegrab.player import Player, slice_wav
 from karaokegrab.rangeslider import RangeSlider
 from karaokegrab.trim import TrimSpec
@@ -45,6 +45,7 @@ STEP_DOWNLOAD = (0.10, 0.95)     # the download's own progress is spread over th
 STEP_FINISH = 0.98
 TICK_MS = 50          # playback cursor refresh
 PREVIEW_DEBOUNCE_MS = 250   # wait for a dragged slider to settle before rendering
+WINDOW_SAVE_MS = 1000       # remember the window's place a second after it stops moving
 TRANSPOSE_DEBOUNCE_MS = 600  # wait for − / + and speed clicks to stop before preparing audio
 
 # --- states (docs/architecture.md §4) ---
@@ -100,10 +101,7 @@ class TitleSheet(tk.Toplevel):
         self.bind("<Escape>", lambda _e: self.close())
         self.protocol("WM_DELETE_WINDOW", self.close)
 
-        self.update_idletasks()
-        x = app.winfo_rootx() + (app.winfo_width() - self.winfo_reqwidth()) // 2
-        y = app.winfo_rooty() + 80
-        self.geometry(f"+{max(0, x)}+{max(0, y)}")
+        place_over(self, app, 80)
         self.entry.focus_set()
         self.entry.select_range(0, "end")
         self.entry.icursor("end")
@@ -135,6 +133,23 @@ def short_folder(folder: Path) -> str:
         return str(folder)
 
 
+def over_parent(parent_x: int, parent_y: int, parent_w: int, width: int,
+                top: int) -> tuple[int, int]:
+    """Where a dialog *width* wide goes: centred over its parent window,
+    *top* pixels below the parent's top edge. Screen coordinates can be
+    negative (a display to the left of or above the main one), so they are
+    never clamped to 0: that would throw the dialog onto another display."""
+    return parent_x + (parent_w - width) // 2, parent_y + top
+
+
+def place_over(win: tk.Toplevel, parent: tk.Misc, top: int) -> None:
+    """Put *win* over *parent*, on whichever display the parent is on."""
+    win.update_idletasks()
+    x, y = over_parent(parent.winfo_rootx(), parent.winfo_rooty(), parent.winfo_width(),
+                       win.winfo_reqwidth(), top)
+    win.geometry(f"+{x}+{y}")       # Tk reads "+-2400+200" as x = -2400
+
+
 def light_appearance(win: tk.Misc) -> None:
     """Keep the light look in Dark Mode: the window uses its own light
     colours (card, sliders, buttons), which aqua's dark text would make
@@ -160,9 +175,7 @@ class PrereqDialog(tk.Toplevel):
         self.frm = ttk.Frame(self, padding=18)
         self.frm.grid(sticky="nsew")
         self._fill()
-        self.update_idletasks()
-        x = app.winfo_rootx() + (app.winfo_width() - self.winfo_reqwidth()) // 2
-        self.geometry(f"+{max(0, x)}+{app.winfo_rooty() + 60}")
+        place_over(self, app, 60)
 
     def _fill(self) -> None:
         for w in self.frm.winfo_children():
@@ -289,6 +302,9 @@ class App(tk.Tk):
             pass
 
         self._bind_shortcuts()
+        self._restore_window()
+        self._window_after: str | None = None
+        self.bind("<Configure>", self._window_moved, add="+")
         try:
             cache.prune()
         except OSError:
@@ -1534,9 +1550,45 @@ class App(tk.Tk):
             link.configure(text="Details ▸")
 
     # ------------------------------------------------------------ close
+    # ------------------------------------------------------------ where the window was (F13)
+    def _restore_window(self) -> None:
+        """Reopen where the window was last time, if that's still on a
+        connected display; otherwise centred on the main display."""
+        self.update_idletasks()
+        min_w, min_h = self.minsize()
+        size = (max(self.winfo_reqwidth(), min_w), max(self.winfo_reqheight(), min_h))
+        geometry = windowpos.restore(self.cfg.get("window_geometry", ""), windowpos.screens(), size)
+        if geometry:
+            self.geometry(geometry)
+
+    def _window_moved(self, e) -> None:
+        """Moved or resized: remember it a second after it settles."""
+        if e.widget is not self or self._closing:
+            return
+        if self._window_after is not None:
+            try:
+                self.after_cancel(self._window_after)
+            except tk.TclError:
+                pass
+            self._afters.discard(self._window_after)
+        self._window_after = self._after(WINDOW_SAVE_MS, self._save_window)
+
+    def _save_window(self) -> None:
+        self._window_after = None
+        try:
+            if self.wm_state() != "normal" or self.attributes("-fullscreen"):   # (self.state is the UI state)
+                return                      # minimized, zoomed or full screen: keep the last normal frame
+            geometry = self.geometry()
+        except tk.TclError:
+            return
+        if windowpos.parse(geometry) and geometry != self.cfg.get("window_geometry"):
+            self.cfg["window_geometry"] = geometry
+            settings.save(self.cfg)
+
     def _on_close(self) -> None:
         if self._closing:
             return
+        self._save_window()
         self._closing = True
         if self._cancel is not None:
             self._cancel.set()            # kills any running yt-dlp / ffmpeg

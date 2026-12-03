@@ -1,6 +1,6 @@
 # Karaoke Grabber — Product Spec
 
-**Status:** v1.2 shipped 2026-10-11 (adds Speed, F18). v1.1 shipped 2026-10-11 (Transpose, F17); v1.0 shipped 2026-10-04.
+**Status:** v1.2.1 shipped 2026-12-03 (fixes: the window and its dialogs on a second display). v1.2 shipped 2026-10-11 (adds Speed, F18). v1.1 shipped 2026-10-11 (Transpose, F17); v1.0 shipped 2026-10-04.
 **Date:** 2026-10-11
 **Owner:** markstahl
 **Related:** [architecture.md](architecture.md) · [build_plan.md](build_plan.md) · [dev_environment.md](dev_environment.md) · [roadmap.md](roadmap.md)
@@ -91,7 +91,7 @@ use the terminal for this.
 | F10 | **Progress & Cancel** | A full-width progress bar and status text under the Save button. They walk through each step with a short message (looking up the video, getting the thumbnail, downloading, finishing, transposing or changing the speed, preparing a preview, saving), so a long download never looks stuck. A **Cancel** button beside them works at every stage and never leaves a half-written file. |
 | F11 | **Plain-English errors** | A friendly message, with a **Details** toggle that shows the tool output. If a download fails, the message suggests that yt-dlp may be out of date and how to update it, then the attempt stops. |
 | F12 | **Mac app with icon** | `Karaoke Grabber.app` launches from /Applications or the Dock, with its own icon (§7). |
-| F13 | **Small conveniences** | "Reveal in Finder" after saving. Space plays and pauses the preview, = / + and − transpose up and down, 0 resets the transposition, ] and [ make it faster and slower, `\` goes back to 100%; these keys work when you're not typing in the link box or title editor (click outside it first). ⌘S saves. ⌘Q quits cleanly. |
+| F13 | **Small conveniences** | "Reveal in Finder" after saving. Space plays and pauses the preview, = / + and − transpose up and down, 0 resets the transposition, ] and [ make it faster and slower, `\` goes back to 100%; these keys work when you're not typing in the link box or title editor (click outside it first). ⌘S saves. ⌘Q quits cleanly.<br><br>The window reopens where it was last time, at the same size, on whichever display it was on. If that place is no longer on a connected display (say the second screen is unplugged), it opens centred on the main display, and a window partly off its display is moved fully onto it. Dialogs open centred over the window, on its display. |
 | F14 | **Published on GitHub** | Pushed to a public GitHub repo with a meaningful README; each release is tagged. See [dev_environment.md](dev_environment.md). |
 
 ## 6. UI

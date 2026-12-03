@@ -17,6 +17,7 @@ LOG_PATH = APP_DIR / "karaoke-grabber.log"
 
 DEFAULTS: dict = {
     "last_save_folder": "",
+    "window_geometry": "",       # where the main window was, e.g. "640x757+-2400+200"
 }
 
 

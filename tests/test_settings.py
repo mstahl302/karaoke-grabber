@@ -2,12 +2,14 @@ from karaokegrab import settings
 
 
 def test_defaults_when_missing():
-    assert settings.load() == {"last_save_folder": ""}
+    assert settings.load() == {"last_save_folder": "", "window_geometry": ""}
 
 
 def test_round_trip():
-    settings.save({"last_save_folder": "/Users/me/Music/Karaoke", "unknown": 1})
-    assert settings.load() == {"last_save_folder": "/Users/me/Music/Karaoke"}
+    settings.save({"last_save_folder": "/Users/me/Music/Karaoke", "unknown": 1,
+                   "window_geometry": "640x757+-2400+200"})
+    assert settings.load() == {"last_save_folder": "/Users/me/Music/Karaoke",
+                               "window_geometry": "640x757+-2400+200"}
 
 
 def test_corrupt_or_wrong_types_fall_back():

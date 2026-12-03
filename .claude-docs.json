@@ -7,8 +7,8 @@
       "doc_id": "d2209d03-c9f5-4e6f-a275-c78a04d2affc",
       "tab_id": "2e8177c4-daab",
       "body_id": "66da9133-8a5b",
-      "synced_rev": 430,
-      "synced_sha256": "301196155f3e1fffd2cef51b46f0dee1e14769cc039819cd627a2dc2b2c1083a",
+      "synced_rev": 438,
+      "synced_sha256": "ef2e1952f6cd5c1bb29c285468cd3ad48d0d07c4db7618a86f6c4847ca037fb9",
       "images": {
         "docs/ui_mockup.png": {
           "blob": "blob/e50cf8b3-36d6",
@@ -23,8 +23,8 @@
       "doc_id": "34dd15ed-d25a-48a4-a1fd-440f3ea723b0",
       "tab_id": "7f45893b-3b59",
       "body_id": "f06343ac-7c84",
-      "synced_rev": 94,
-      "synced_sha256": "137fda819a3ec68e2a398813b5284f58bef1b033a1eadb6b328299f435f046f4"
+      "synced_rev": 104,
+      "synced_sha256": "c0afe45c33351559d59a345e339bff7ce19e0fe7afb0a31d59d0f159994d2c37"
     },
     "docs/dev_environment.md": {
       "title": "Karaoke Grabber \u2014 Dev Environment",

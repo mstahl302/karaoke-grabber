@@ -1181,3 +1181,48 @@ def test_speed_never_resizes_the_window(fake_tools, app, quick_transpose):
         app.update_idletasks()
         assert app.winfo_reqwidth() == width
     app.cancel()
+
+
+# --- dialogs on a second display ------------------------------------------------
+
+def test_dialogs_go_over_the_window_even_at_negative_coordinates():
+    # A display left of (or above) the main one has negative coordinates;
+    # clamping them to 0 threw the title editor onto the other display.
+    assert main.over_parent(-2400, 200, 640, 478, 80) == (-2319, 280)
+    assert main.over_parent(-2400, -500, 640, 478, 60) == (-2319, -440)
+    assert main.over_parent(300, 100, 640, 478, 80) == (381, 180)
+
+
+def test_title_editor_and_prereq_dialog_are_placed_over_the_app(fake_tools, app, monkeypatch):
+    placed = []
+    monkeypatch.setattr(main, "place_over", lambda win, parent, top: placed.append((type(win), parent, top)))
+    _fetch(app)
+    app.edit_title()
+    app.title_sheet.close()
+    app.tools = main.tools.Toolset(paths={}, brew=None, missing=["yt-dlp"])
+    app.show_prereq_dialog()
+    app.prereq_dialog.close()
+    assert placed == [(main.TitleSheet, app, 80), (main.PrereqDialog, app, 60)]
+
+
+def test_the_window_reopens_where_it_was(fake_tools, monkeypatch):
+    monkeypatch.setattr(main.windowpos, "screens", lambda: [(0, 0, 3000, 2000)])
+    first = main.App()
+    first.geometry("700x800+250+120")
+    first.update()
+    first._on_close()                       # quitting remembers the place
+    assert main.settings.load()["window_geometry"].startswith("700x800+")
+    saved = main.settings.load()["window_geometry"]
+    second = main.App()
+    second.update()
+    try:
+        assert second.geometry() == saved
+    finally:
+        second._on_close()
+
+
+def test_moving_the_window_is_remembered_a_second_later(fake_tools, app, monkeypatch):
+    monkeypatch.setattr(main, "WINDOW_SAVE_MS", 50)
+    app.geometry("700x800+260+130")
+    app.update()
+    _pump(app, lambda: main.settings.load()["window_geometry"] == app.geometry(), timeout=3)

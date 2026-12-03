@@ -1,6 +1,6 @@
 # Karaoke Grabber — Build Plan
 
-**Status:** v1.2 shipped 2026-10-11 (M0–M7). v1.1 shipped 2026-10-11 (M0–M6); v1.0 shipped 2026-10-04 (M0–M5).
+**Status:** v1.2.1 shipped 2026-12-03 (fixes: the window and its dialogs on a second display). v1.2 shipped 2026-10-11 (M0–M7). v1.1 shipped 2026-10-11 (M0–M6); v1.0 shipped 2026-10-04 (M0–M5).
 **Date:** 2026-10-11
 **Owner:** markstahl
 **Related:** [product_spec.md](product_spec.md) · [architecture.md](architecture.md) · [dev_environment.md](dev_environment.md) · [roadmap.md](roadmap.md)

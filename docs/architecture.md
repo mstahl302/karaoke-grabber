@@ -1,6 +1,6 @@
 # Karaoke Grabber — Architecture
 
-**Status:** v1.2 shipped 2026-10-11 (adds speed, F18). v1.1 shipped 2026-10-11 (transposition, F17); v1.0 shipped 2026-10-04.
+**Status:** v1.2.1 shipped 2026-12-03 (fixes: the window and its dialogs on a second display). v1.2 shipped 2026-10-11 (adds speed, F18). v1.1 shipped 2026-10-11 (transposition, F17); v1.0 shipped 2026-10-04.
 **Date:** 2026-10-11
 **Owner:** markstahl
 **Related:** [product_spec.md](product_spec.md) · [build_plan.md](build_plan.md) · [dev_environment.md](dev_environment.md) · [roadmap.md](roadmap.md)
@@ -59,7 +59,8 @@ karaokegrab/
   player.py             preview playback via afplay; cut the preview at the cursor; report elapsed time
   cache.py              one cache folder per video id (audio, info.json, thumb.png, processed audio); prune to last ~10
   proc.py               run one external tool: stream stdout, keep stderr, cancel (kills its process group)
-  settings.py           JSON settings (last save folder) + log file
+  settings.py           JSON settings (last save folder, where the window was) + log file
+  windowpos.py          reopen the window where it was: the displays (NSScreen via ctypes), check and fit the saved place
   selftest.py           check the tools and a real lookup, download, transpose + speed change and save, without the window
   widgets.py            colour-filled Label-based button, round play/pause button and pencil button (aqua ignores tk.Button colours)
   rangeslider.py        two-handle Canvas slider with a cursor marker (Trim and Fade); pixel ↔ seconds math is pure
@@ -268,6 +269,21 @@ milliseconds, and the audio is encoded to MP3 only once, at save time.
   `bind_all` and ignored while an Entry or the speed box has focus, or the
   control is disabled. ⌘+ / ⌘− are left
   for zoom, as in every Mac app.
+- **Where the window opens**, like a Cocoa app's frame autosave: its
+  geometry (`"WxH+X+Y"`) is saved in settings.json a second after it
+  moves or resizes and on quit (not while minimized, zoomed or full
+  screen). On launch `windowpos.py` asks AppKit for the connected
+  displays (`NSScreen.screens` / `visibleFrame`, through `ctypes` and the
+  Objective-C runtime, so no new dependency) and restores the saved place
+  only if at least 100 points of its title bar are on one of them; the
+  window is then moved fully onto that display and shrunk if it's bigger.
+  Otherwise (first launch, a display unplugged) it opens centred on the
+  main display.
+- **Negative coordinates.** macOS measures every display from the main
+  one, so a display to its left or above it has negative x or y (a 4K
+  display left of a laptop spans x = −3840…0). Nothing clamps a position
+  to 0: dialogs (the title editor, the missing-tools window) are centred
+  over the main window with `place_over()`, on whatever display it's on.
 - The window keeps its light look in Dark Mode
   (`::tk::unsupported::MacWindowStyle appearance … aqua` on every window),
   because its cards, sliders and buttons use fixed light colours that
@@ -277,7 +293,7 @@ milliseconds, and the audio is encoded to MP3 only once, at save time.
 
 | What | Where |
 |------|-------|
-| Settings (JSON) + log | `~/Library/Application Support/Karaoke Grabber/` |
+| Settings (JSON: last save folder, window place) + log | `~/Library/Application Support/Karaoke Grabber/` |
 | Download cache: the audio as downloaded, its metadata, thumbnail and the latest processed (transposed and/or sped-up or slowed-down) copy | `~/Library/Caches/Karaoke Grabber/<video id>/`, pruned to the last ~10 videos |
 | Preview clips and the WAV decoded for rubberband | System temp directory, deleted after use and on exit |
 | Output | Wherever you choose in the Save dialog |
@@ -287,7 +303,9 @@ milliseconds, and the audio is encoded to MP3 only once, at save time.
 - **Unit:** timecode, naming (with and without a key, shift or speed),
   keys (the effective key for every key and shift, minor stays minor),
   trim argv and the timeline scaling at several speeds, transpose argv, the three progress parsers, tool lookup (with a
-  fake filesystem), cache pruning.
+  fake filesystem), cache pruning, and window placement against a model
+  of two displays (restored, nudged, shrunk, display unplugged, first
+  launch).
 - **Flow:** the UI state machine with a real `tk.Tk()` and mocked
   workers. For example: Save works without a key, the key and shift reset
   on a new URL, changing the shift transposes once and remakes the

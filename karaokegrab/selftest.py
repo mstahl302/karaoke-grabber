@@ -17,7 +17,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from karaokegrab import download, fetch, render, tools, transpose
+from karaokegrab import download, fetch, render, tools, transpose, windowpos
 from karaokegrab.trim import TrimSpec
 
 DEFAULT_URL = "https://www.youtube.com/watch?v=jNQXAC9IVRw"   # 19 s, public
@@ -28,6 +28,8 @@ def run(url: str = DEFAULT_URL, out=sys.stdout) -> int:
         print(text, file=out, flush=True)
 
     say(f"PATH seen by the app: {os.environ.get('PATH', '(none)')}")
+    displays = windowpos.screens()
+    say(f"displays: {displays if displays is not None else 'unknown'}")
     found = tools.locate()
     for name in tools.TOOLS:
         say(f"  {name:10} {found.paths.get(name) or 'MISSING'}")
